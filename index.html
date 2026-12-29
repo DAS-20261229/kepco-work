@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>공사 통합 관리 시스템</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif; }
+    body { background: #f1f5f9; color: #1e293b; line-height: 1.45; font-size: 14px; }
+    .hidden { display: none !important; }
+
+    /* 상단 헤더 및 모바일 대응 로그인 바 */
+    header { background: #0f172a; color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.15); position: sticky; top: 0; z-index: 100; }
+    .header-top { max-width: 1200px; margin: 0 auto; padding: 10px 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 6px; }
+    .badge-rtdb { background: #2563eb; font-size: 10px; font-weight: bold; padding: 2px 6px; border-radius: 4px; }
+    .header-top h1 { font-size: 16px; font-weight: bold; }
+    .login-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; }
+    @media (min-width: 768px) { .login-box { width: auto; } }
+    .login-box input { flex: 1; min-width: 85px; padding: 8px 10px; border-radius: 6px; background: #1e293b; border: 1px solid #334155; color: #fff; font-size: 13px; }
+    
+    /* 버튼 스타일 */
+    .btn { padding: 8px 12px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer; font-size: 12px; white-space: nowrap; }
+    .btn:active { opacity: 0.8; }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .btn-green { background: #059669; color: #fff; }
+    .btn-gray { background: #475569; color: #fff; }
+    .btn-amber { background: #d97706; color: #fff; }
+    .btn-red { background: #dc2626; color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: #334155; }
+    /* 메인 컨테이너 */
+    main { max-width: 1200px; margin: 12px auto; padding: 0 12px 40px; display: flex; flex-direction: column; gap: 14px; }
+    .top-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 14px; }
+    @media (max-width: 900px) { .top-grid { grid-template-columns: 1fr; } }
+
+    .panel { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; box-shadow: 0 1px 2px rgba(0,0,0,0.04); overflow: hidden; display: flex; flex-direction: column; }
+    .panel-header { padding: 12px 14px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; }
+    .panel-header h2 { font-size: 14px; font-weight: bold; }
+    .panel-sub { font-size: 11px; color: #64748b; }
+    .count-badge { background: #eff6ff; color: #1d4ed8; font-size: 11px; font-weight: bold; padding: 3px 8px; border-radius: 12px; }
+
+    /* 지도 높이 및 툴팁 */
+    #map { width: 100%; height: 280px; background: #e2e8f0; z-index: 1; }
+    @media (min-width: 768px) { #map { height: 380px; } }
+    .custom-leaflet-tooltip { background: rgba(15, 23, 42, 0.95) !important; color: #fff !important; border: none !important; border-radius: 6px !important; padding: 8px 10px !important; font-size: 11px; }
+    .custom-leaflet-tooltip::before { border-top-color: rgba(15, 23, 42, 0.95) !important; }
+
+    /* 1줄 요약 리스트 공통 */
+    .one-line-list { display: flex; flex-direction: column; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; }
+    .one-line-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #f1f5f9; background: #fff; font-size: 12px; }
+    .one-line-row:last-child { border-bottom: none; }
+    .one-line-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #334155; }
+    .one-line-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+
+    /* Q&A 영역 */
+    .qna-panel { max-height: 455px; }
+    #qna-list { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; max-height: 260px; }
+    .qna-item { padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; font-size: 12px; }
+    .qna-reply { margin-top: 5px; margin-left: 8px; padding: 5px 8px; border-left: 3px solid #2563eb; background: #eff6ff; border-radius: 4px; }
+    .qna-form { padding: 10px; border-top: 1px solid #e2e8f0; background: #f8fafc; }
+    .qna-inputs { display: flex; gap: 6px; margin-bottom: 6px; }
+    .qna-inputs input { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; }
+    /* 하단 작업 공간 */
+    .workspace { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; padding: 14px; }
+    .ws-title { font-size: 15px; font-weight: bold; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 12px; }
+    .form-grid input, .form-grid select { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; background: #fff; }
+    .badge-new { background: #ef4444; color: #fff; font-size: 10px; padding: 1px 5px; border-radius: 4px; font-weight: bold; }
+
+    /* 팝업(Modal) 스타일 */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 12px; }
+    .modal-box { background: #fff; width: 100%; max-width: 500px; max-height: 90vh; border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+    .modal-header { padding: 14px 16px; background: #0f172a; color: #fff; display: flex; justify-content: space-between; align-items: center; }
+    .modal-body { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .log-section { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; }
+    .log-list { max-height: 110px; overflow-y: auto; margin-top: 6px; display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
+    .log-entry { background: #fff; padding: 6px 8px; border-radius: 4px; border: 1px solid #e2e8f0; display: flex; justify-content: space-between; gap: 6px; }
+    .input-row { display: flex; gap: 6px; margin-top: 8px; }
+    .input-row input { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <span class="badge-rtdb" id="db-status-badge">DB 연결중...</span>
+        <h1>공사 현장 통합 관리</h1>
+      </div>
+      <div id="login-box" class="login-box">
+        <input type="text" id="login-id" placeholder="아이디">
+        <input type="password" id="login-pw" placeholder="비밀번호">
+        <button onclick="handleLogin()" class="btn btn-blue">로그인</button>
+        <button onclick="switchRoleView('guest')" class="btn btn-green">게스트</button>
+      </div>
+      <div id="user-info-box" class="login-box hidden" style="width:auto;">
+        <span id="current-user-badge" style="background:#2563eb; padding:4px 10px; border-radius:12px; font-size:11px; font-weight:bold;"></span>
+        <button onclick="logout()" class="btn btn-gray">로그아웃</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="top-grid">
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>📍 실시간 공사 위치</h2>
+            <p class="panel-sub" id="map-guide-text">원형 표식을 터치/마우스오버하면 상세정보가 표시됩니다.</p>
+          </div>
+          <span id="project-count-badge" class="count-badge">진행중 0건</span>
+        </div>
+        <div id="map"></div>
+      </section>
+
+      <section class="panel qna-panel">
+        <div class="panel-header" style="background:#fffbeb;">
+          <div>
+            <h2>💬 공용 소통 메모 (Q&A)</h2>
+            <p class="panel-sub">게스트 문의 및 감독자·시공사 공식 답변 (전체공개)</p>
+          </div>
+        </div>
+        <div id="qna-list"></div>
+        <div class="qna-form">
+          <div class="qna-inputs">
+            <input type="text" id="qna-author" placeholder="작성자" style="width:30%;">
+            <input type="text" id="qna-input" placeholder="문의사항을 입력하세요..." style="width:70%;">
+          </div>
+          <button onclick="addQuestion()" class="btn btn-gray" style="width:100%;">문의글 등록</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="workspace">
+      <!-- 1. 게스트 화면 -->
+      <div id="view-guest">
+        <div class="ws-title">
+          <span>📋 진행 중인 공사 현황 (게스트 열람)</span>
+          <span style="font-size:11px; color:#64748b; font-weight:normal;">공사번호 · 공사명 · 시공사 · 감독자</span>
+        </div>
+        <div id="guest-project-list" class="one-line-list"></div>
+      </div>
+
+      <!-- 2. 관리자(Admin) 화면 -->
+      <div id="view-admin" class="hidden">
+        <div class="ws-title">🛠️ [관리자] 감독자 및 시공사 계정 관리</div>
+        <div class="form-grid">
+          <select id="new-user-role">
+            <option value="supervisor">감독자</option>
+            <option value="contractor">시공사</option>
+          </select>
+          <input type="text" id="new-user-id" placeholder="생성할 ID (예: sup01)">
+          <input type="text" id="new-user-name" placeholder="이름/업체명 (예: 김감독)">
+          <input type="password" id="new-user-pw" placeholder="비밀번호 부여">
+          <button onclick="createAccount()" class="btn btn-blue">계정 생성</button>
+        </div>
+        <div id="admin-user-list" class="one-line-list"></div>
+      </div>
+
+      <!-- 3. 감독자 화면 -->
+      <div id="view-supervisor" class="hidden">
+        <div class="ws-title">
+          <span>📋 [감독자] 내 공사 관리 및 준공 승인</span>
+          <button onclick="toggleNewProjectForm()" class="btn btn-blue">+ 새 공사 등록</button>
+        </div>
+        <div id="new-project-form" class="form-grid hidden">
+          <input type="text" id="proj-num" placeholder="공사번호 (예: 2026-001)">
+          <input type="text" id="proj-name" placeholder="공사명">
+          <select id="proj-contractor"><option value="">시공사 선택</option></select>
+          <input type="text" id="proj-addr" placeholder="공사장소 (주소)">
+          <input type="text" id="proj-period" placeholder="공사기간 (2026.12~2027.03)">
+          <input type="text" id="proj-summary" placeholder="공사개요">
+          <input type="hidden" id="proj-lat" value="37.3165">
+          <input type="hidden" id="proj-lng" value="126.8365">
+          <div style="grid-column: 1 / -1; display:flex; justify-content:space-between; align-items:center; font-size:11px; color:#2563eb;">
+            <span id="picked-coord-text">📍 위 지도를 클릭하면 공사 위치 좌표가 자동 지정됩니다. (기본: 고잔동)</span>
+            <button onclick="createProject()" class="btn btn-blue">공사 생성 완료</button>
+          </div>
+        </div>
+        <div id="supervisor-project-list" class="one-line-list"></div>
+      </div>
+
+      <!-- 4. 시공사 화면 -->
+      <div id="view-contractor" class="hidden">
+        <div class="ws-title">
+          <span>🏗️ [시공사] 시공중 공사 리스트</span>
+          <span style="font-size:11px; color:#64748b; font-weight:normal;">버튼을 눌러 자재/공정 누적 기록</span>
+        </div>
+        <div id="contractor-project-list" class="one-line-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 누적 이력 및 자재/시공 입력 팝업(Modal) -->
+  <div id="work-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div style="min-width:0; padding-right:8px;">
+          <div id="modal-proj-num" style="font-size:11px; color:#93c5fd; font-weight:bold;"></div>
+          <div id="modal-proj-title" style="font-size:14px; font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+        </div>
+        <button onclick="closeWorkModal()" class="btn btn-gray" style="padding:5px 10px;">✕ 닫기</button>
+      </div>
+      <div class="modal-body">
+        <div class="log-section">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:13px;">📦 자재 확보 누적 기록</strong>
+            <span id="modal-mat-rate" style="font-size:12px; font-weight:bold; color:#2563eb;">현재 0%</span>
+          </div>
+          <div id="modal-mat-logs" class="log-list"></div>
+          <div id="contractor-mat-inputs">
+            <div class="input-row">
+              <input type="date" id="in-mat-date" style="width:125px;">
+              <input type="number" id="in-mat-rate" placeholder="확보율(%)" min="0" max="100" style="width:85px;">
+            </div>
+            <div class="input-row" style="margin-top:6px;">
+              <input type="text" id="in-mat-note" placeholder="확보 자재 내역 입력" style="flex:1;">
+              <button onclick="addMaterialLog()" class="btn btn-blue">+ 추가</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="log-section">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:13px;">🚧 시공 공정 누적 기록</strong>
+            <span id="modal-prog-rate" style="font-size:12px; font-weight:bold; color:#059669;">현재 0%</span>
+          </div>
+          <div id="modal-prog-logs" class="log-list"></div>
+          <div id="contractor-prog-inputs">
+            <div class="input-row">
+              <input type="date" id="in-prog-date" style="width:125px;">
+              <input type="number" id="in-prog-rate" placeholder="공정율(%)" min="0" max="100" style="width:85px;">
+            </div>
+            <div class="input-row" style="margin-top:6px;">
+              <input type="text" id="in-prog-note" placeholder="작업 내용 입력" style="flex:1;">
+              <button onclick="addWorkLog()" class="btn btn-green">+ 추가</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="modal-footer-actions" style="display:flex; justify-content:space-between; align-items:center; padding-top:6px; border-top:1px solid #e2e8f0;">
+          <span style="font-size:11px; color:#64748b;">모든 공정 완료 시 준공요청을 보내세요.</span>
+          <button onclick="requestCompletionFromModal()" class="btn btn-amber">🏁 준공요청 보내기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCk8C1cmx49le9xF0odZgLQpy7LMRDkxD0",
+      authDomain: "https://firebaseapp.com",
+      databaseURL: "https://firebasedatabase.app",
+      projectId: "kepco-dca94",
+      storageBucket: "kepco-dca94.firebasestorage.app",
+      messagingSenderId: "1029526290878",
+      appId: "1:1029526290878:web:5f9823403e6541c5dff9ef"
+    };
+
+    let rtdb = null;
+    let rtdbMethods = {};
+    let usersMap = {};
+    let projectsMap = {};
+    let qnaMap = {};
+    let currentUser = { id: 'guest', name: '게스트', role: 'guest' };
+    let activeModalProjId = null;
+    let map = null;
+    let markersLayer = null;
+    let tempPickMarker = null;
+
+    async function initFirebaseRTDB() {
+      const badge = document.getElementById('db-status-badge');
+      try {
+        const base = "https://gstatic.com";
+        const { initializeApp } = await import(base + "firebase-app.js");
+        const dbMod = await import(base + "firebase-database.js");
+
+        const app = initializeApp(FIREBASE_CONFIG);
+        rtdb = dbMod.getDatabase(app);
+        rtdbMethods = dbMod;
+
+        badge.innerText = "RTDB연결됨";
+        badge.style.background = "#059669";
+
+        // 1. /users 실시간 감지 (DB에 직접 등록된 계정만 사용)
+        dbMod.onValue(dbMod.ref(rtdb, 'users'), (snap) => {
+          usersMap = snap.val() || {};
+          renderAdminUserList();
+          updateContractorSelect();
+        });
+
+        // 2. /projects 실시간 감지
+        dbMod.onValue(dbMod.ref(rtdb, 'projects'), (snap) => {
+          projectsMap = snap.val() || {};
+          renderMapMarkers();
+          renderGuestList();
+          renderSupervisorList();
+          renderContractorList();
+          if (activeModalProjId && projectsMap[activeModalProjId]) {
+            renderModalLogs(projectsMap[activeModalProjId]);
+          }
+        });
+
+        // 3. /qna 실시간 감지
+        dbMod.onValue(dbMod.ref(rtdb, 'qna'), (snap) => {
+          qnaMap = snap.val() || {};
+          renderQna();
+        });
+      } catch (err) {
+        badge.innerText = "연결오류";
+        badge.style.background = "#dc2626";
+        console.error(err);
+      }
+    }
+    function loadLeafletMap() {
+      const protocol = 'https://';
+      const pkg = 'https://unpkg.com';
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = protocol + pkg + 'leaflet.css';
+      document.head.appendChild(link);
+
+      const script = document.createElement('script');
+      script.src = protocol + pkg + 'leaflet.js';
+      script.onload = () => {
+        map = L.map('map').setView([37.3165, 126.8365], 15);
+        L.tileLayer(protocol + '{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+        markersLayer = L.layerGroup().addTo(map);
+
+        map.on('click', (e) => {
+          if (currentUser.role === 'supervisor' && !document.getElementById('new-project-form').classList.contains('hidden')) {
+            const lat = e.latlng.lat.toFixed(5);
+            const lng = e.latlng.lng.toFixed(5);
+            document.getElementById('proj-lat').value = lat;
+            document.getElementById('proj-lng').value = lng;
+            document.getElementById('picked-coord-text').innerText = `✅ 선택된 좌표: 위도 ${lat}, 경도 ${lng}`;
+            if (tempPickMarker) map.removeLayer(tempPickMarker);
+            tempPickMarker = L.marker([lat, lng]).addTo(map);
+          }
+        });
+        renderMapMarkers();
+      };
+      document.head.appendChild(script);
+    }
+
+    function renderMapMarkers() {
+      if (!map || !markersLayer) return;
+      markersLayer.clearLayers();
+      const activeList = Object.entries(projectsMap).map(([id, val]) => ({ id, ...val })).filter(p => p.status !== 'completed');
+      document.getElementById('project-count-badge').innerText = `진행중 ${activeList.length}건`;
+
+      activeList.forEach(proj => {
+        const marker = L.circleMarker([proj.lat || 37.3165, proj.lng || 126.8365], {
+          radius: 10, fillColor: '#2563eb', color: '#ffffff', weight: 3, opacity: 1, fillOpacity: 0.9
+        }).addTo(markersLayer);
+
+        marker.on('mouseover', function () { this.setStyle({ fillColor: '#dc2626', radius: 13 }); });
+        marker.on('mouseout', function () { this.setStyle({ fillColor: '#2563eb', radius: 10 }); });
+
+        const tooltipHtml = `
+          <div>
+            <div style="font-weight:bold; color:#fbbf24;">[${proj.number}] ${proj.name}</div>
+            <div style="color:#e2e8f0; margin-top:2px;">시공사: ${proj.contractorName} | 공정: <strong style="color:#34d399;">${proj.progressRate || 0}%</strong></div>
+            <div style="color:#94a3b8; font-size:10px;">감독자: ${proj.supervisorName} | ${proj.period}</div>
+          </div>`;
+        marker.bindTooltip(tooltipHtml, { direction: 'top', offset: [0, -8], className: 'custom-leaflet-tooltip' });
+      });
+    }
+
+    function handleLogin() {
+      const id = document.getElementById('login-id').value.trim();
+      const pw = document.getElementById('login-pw').value.trim();
+      const user = usersMap[id];
+      if (!user || user.pw !== pw) return alert('아이디 또는 비밀번호가 일치하지 않습니다.');
+
+      currentUser = user;
+      document.getElementById('login-box').classList.add('hidden');
+      document.getElementById('user-info-box').classList.remove('hidden');
+      const roleName = { admin: '관리자', supervisor: '감독자', contractor: '시공사' }[user.role];
+      document.getElementById('current-user-badge').innerText = `${roleName} (${user.name})`;
+      switchRoleView(user.role);
+    }
+
+    function logout() {
+      currentUser = { id: 'guest', name: '게스트', role: 'guest' };
+      document.getElementById('login-box').classList.remove('hidden');
+      document.getElementById('user-info-box').classList.add('hidden');
+      document.getElementById('login-id').value = '';
+      document.getElementById('login-pw').value = '';
+      switchRoleView('guest');
+    }
+
+    function switchRoleView(role) {
+      ['guest', 'admin', 'supervisor', 'contractor'].forEach(r => {
+        document.getElementById('view-' + r).classList.toggle('hidden', r !== role);
+      });
+      renderQna();
+      renderSupervisorList();
+      renderContractorList();
+    }
+
+    function createAccount() {
+      const role = document.getElementById('new-user-role').value;
+      const id = document.getElementById('new-user-id').value.trim();
+      const name = document.getElementById('new-user-name').value.trim();
+      const pw = document.getElementById('new-user-pw').value.trim();
+      if (!id || !name || !pw) return alert('ID, 이름/업체명, 비밀번호를 모두 입력하세요.');
+      if (usersMap[id]) return alert('이미 존재하는 ID입니다.');
+
+      rtdbMethods.set(rtdbMethods.ref(rtdb, 'users/' + id), { id, name, pw, role });
+      document.getElementById('new-user-id').value = '';
+      document.getElementById('new-user-name').value = '';
+      document.getElementById('new-user-pw').value = '';
+      alert(`[${name}] 계정이 생성되었습니다.`);
+    }
+
+    function deleteAccount(id) {
+      if (id === 'admin') return alert('기본 관리자 계정은 삭제할 수 없습니다.');
+      if (!confirm(`[${id}] 계정을 삭제하시겠습니까?`)) return;
+      rtdbMethods.remove(rtdbMethods.ref(rtdb, 'users/' + id));
+    }
+
+    function renderAdminUserList() {
+      const el = document.getElementById('admin-user-list');
+      const list = Object.values(usersMap);
+      el.innerHTML = list.map(u => `
+        <div class="one-line-row">
+          <div class="one-line-text">
+            <strong>[${u.role === 'admin' ? '관리자' : u.role === 'supervisor' ? '감독자' : '시공사'}]</strong>
+            ${u.name} <span style="color:#64748b;">(ID: ${u.id})</span>
+          </div>
+          <div class="one-line-actions">
+            ${u.id !== 'admin' ? `<button onclick="deleteAccount('${u.id}')" class="btn btn-red" style="padding:4px 8px; font-size:11px;">삭제</button>` : ''}
+          </div>
+        </div>`).join('');
+    }
+    function updateContractorSelect() {
+      const sel = document.getElementById('proj-contractor');
+      const contractors = Object.values(usersMap).filter(u => u.role === 'contractor');
+      sel.innerHTML = `<option value="">시공사 선택</option>` +
+        contractors.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    }
+
+    function toggleNewProjectForm() {
+      document.getElementById('new-project-form').classList.toggle('hidden');
+    }
+
+    function createProject() {
+      const number = document.getElementById('proj-num').value.trim();
+      const name = document.getElementById('proj-name').value.trim();
+      const contractorId = document.getElementById('proj-contractor').value;
+      const address = document.getElementById('proj-addr').value.trim();
+      const period = document.getElementById('proj-period').value.trim();
+      const summary = document.getElementById('proj-summary').value.trim();
+      const lat = parseFloat(document.getElementById('proj-lat').value);
+      const lng = parseFloat(document.getElementById('proj-lng').value);
+
+      if (!number || !name || !contractorId) return alert('공사번호, 공사명, 시공사는 필수입니다.');
+
+      const newRef = rtdbMethods.push(rtdbMethods.ref(rtdb, 'projects'));
+      rtdbMethods.set(newRef, {
+        number, name, address, period, summary, lat, lng,
+        contractorId,
+        contractorName: usersMap[contractorId]?.name || contractorId,
+        supervisorId: currentUser.id,
+        supervisorName: currentUser.name,
+        materialRate: 0, progressRate: 0,
+        status: 'in_progress', hasNew: false, updateMsg: ''
+      });
+
+      if (tempPickMarker) map.removeLayer(tempPickMarker);
+      toggleNewProjectForm();
+      alert('공사가 등록되어 지도에 반영되었습니다.');
+    }
+
+    function renderSupervisorList() {
+      const el = document.getElementById('supervisor-project-list');
+      const myProjects = Object.entries(projectsMap)
+        .map(([id, val]) => ({ id, ...val }))
+        .filter(p => p.supervisorId === currentUser.id);
+
+      if (myProjects.length === 0) {
+        el.innerHTML = `<div style="padding:16px; text-align:center; color:#64748b; font-size:12px;">담당 중인 공사가 없습니다.</div>`;
+        return;
+      }
+
+      el.innerHTML = myProjects.map(p => `
+        <div class="one-line-row" style="${p.status === 'completed' ? 'background:#f8fafc; opacity:0.75;' : ''}">
+          <div class="one-line-text" onclick="openWorkModal('${p.id}', true)" style="cursor:pointer;">
+            <strong style="color:#2563eb;">[${p.number}]</strong>
+            <strong>${p.name}</strong>
+            ${p.hasNew ? `<span class="badge-new">NEW</span>` : ''}
+            <span style="color:#64748b;"> · ${p.contractorName} (자재 ${p.materialRate || 0}%/공정 ${p.progressRate || 0}%)</span>
+            ${p.hasNew ? `<div style="color:#dc2626; font-size:11px; margin-top:2px;">↳ ${p.updateMsg} (클릭하여 이력확인)</div>` : ''}
+          </div>
+          <div class="one-line-actions">
+            ${p.status === 'completion_requested' ? `<button onclick="approveCompletion('${p.id}')" class="btn btn-green" style="padding:5px 8px; font-size:11px;">준공승인</button>` : ''}
+            ${p.status !== 'completed' ? `<button onclick="transferSupervisor('${p.id}')" class="btn btn-outline" style="padding:5px 8px; font-size:11px;">이관</button>` : `<span style="font-size:11px; color:#64748b;">준공완료</span>`}
+          </div>
+        </div>`).join('');
+    }
+
+    function transferSupervisor(projId) {
+      const supervisors = Object.values(usersMap).filter(u => u.role === 'supervisor' && u.id !== currentUser.id);
+      if (supervisors.length === 0) return alert('이관할 다른 감독자 계정이 없습니다.');
+      const guide = supervisors.map(s => `${s.id} (${s.name})`).join(', ');
+      const targetId = prompt(`이관할 감독자 ID를 입력하세요:\n가능 목록: ${guide}`);
+      if (!targetId || !usersMap[targetId] || usersMap[targetId].role !== 'supervisor') return alert('올바른 감독자 ID가 아닙니다.');
+
+      rtdbMethods.update(rtdbMethods.ref(rtdb, 'projects/' + projId), {
+        supervisorId: targetId,
+        supervisorName: usersMap[targetId].name,
+        hasNew: true,
+        updateMsg: `${currentUser.name} 감독자로부터 공사가 이관되었습니다.`
+      });
+      alert(`[${usersMap[targetId].name}] 감독자에게 공사가 이관되었습니다.`);
+    }
+
+    function approveCompletion(projId) {
+      if (!confirm('준공을 최종 승인하시겠습니까? 시공사 목록에서 제외됩니다.')) return;
+      rtdbMethods.update(rtdbMethods.ref(rtdb, 'projects/' + projId), {
+        status: 'completed', hasNew: false, updateMsg: ''
+      });
+    }
+
+    function renderGuestList() {
+      const el = document.getElementById('guest-project-list');
+      const active = Object.values(projectsMap).filter(p => p.status !== 'completed');
+      el.innerHTML = active.length === 0
+        ? `<div style="padding:16px; text-align:center; color:#64748b; font-size:12px;">진행 중인 공사가 없습니다.</div>`
+        : active.map(p => `
+            <div class="one-line-row" onclick="map && map.setView([${p.lat}, ${p.lng}], 16)" style="cursor:pointer;">
+              <div class="one-line-text">
+                <strong style="color:#2563eb;">[${p.number}]</strong>
+                <strong>${p.name}</strong>
+                <span style="color:#64748b;"> · ${p.contractorName} · 감독:${p.supervisorName}</span>
+              </div>
+              <div class="one-line-actions">
+                <span style="font-size:11px; font-weight:bold; color:#059669; background:#ecfdf5; padding:2px 6px; border-radius:4px;">${p.progressRate || 0}%</span>
+              </div>
+            </div>`).join('');
+    }
+
+    function renderQna() {
+      const listEl = document.getElementById('qna-list');
+      const items = Object.entries(qnaMap).map(([id, val]) => ({ id, ...val }));
+      listEl.innerHTML = items.map(item => {
+        const replies = item.replies ? Object.values(item.replies) : [];
+        return `
+          <div class="qna-item">
+            <div style="display:flex; justify-content:space-between; color:#64748b; margin-bottom:2px; font-size:11px;">
+              <strong style="color:#1e293b;">👤 ${item.author}</strong>
+              <span>전체공개</span>
+            </div>
+            <div>${item.text}</div>
+            ${replies.map(r => `<div class="qna-reply"><strong style="color:#1d4ed8;">[${r.role}]</strong> ${r.text}</div>`).join('')}
+            ${(currentUser.role === 'supervisor' || currentUser.role === 'contractor') ? `
+              <div style="display:flex; gap:4px; margin-top:6px;">
+                <input type="text" id="reply-${item.id}" placeholder="답변 입력..." style="flex:1; padding:6px; border:1px solid #cbd5e1; border-radius:4px; font-size:11px;">
+                <button onclick="addReply('${item.id}')" class="btn btn-blue" style="padding:5px 8px; font-size:11px;">답변</button>
+              </div>` : ''}
+          </div>`;
+      }).join('');
+    }
+
+    function addQuestion() {
+      const author = document.getElementById('qna-author').value.trim() || '게스트';
+      const text = document.getElementById('qna-input').value.trim();
+      if (!text) return alert('문의 내용을 입력하세요.');
+      const newRef = rtdbMethods.push(rtdbMethods.ref(rtdb, 'qna'));
+      rtdbMethods.set(newRef, { author, text, createdAt: Date.now() });
+      document.getElementById('qna-input').value = '';
+    }
+
+    function addReply(qId) {
+      const input = document.getElementById('reply-' + qId);
+      if (!input.value.trim()) return;
+      const roleLabel = currentUser.role === 'supervisor' ? `감독자(${currentUser.name})` : `시공사(${currentUser.name})`;
+      const repRef = rtdbMethods.push(rtdbMethods.ref(rtdb, `qna/${qId}/replies`));
+      rtdbMethods.set(repRef, { role: roleLabel, text: input.value.trim() });
+    }
+    function renderContractorList() {
+      const el = document.getElementById('contractor-project-list');
+      const myActive = Object.entries(projectsMap)
+        .map(([id, val]) => ({ id, ...val }))
+        .filter(p => p.contractorId === currentUser.id && p.status !== 'completed');
+
+      if (myActive.length === 0) {
+        el.innerHTML = `<div style="padding:16px; text-align:center; color:#64748b; font-size:12px;">진행 중인 공사가 없습니다.</div>`;
+        return;
+      }
+
+      el.innerHTML = myActive.map(p => `
+        <div class="one-line-row">
+          <div class="one-line-text">
+            <strong style="color:#2563eb;">[${p.number}]</strong>
+            <strong>${p.name}</strong>
+            <span style="color:#64748b;"> · 자재 ${p.materialRate || 0}% / 공정 ${p.progressRate || 0}%</span>
+          </div>
+          <div class="one-line-actions">
+            ${p.status === 'completion_requested'
+              ? `<span style="font-size:11px; background:#fef3c7; color:#b45309; padding:4px 7px; border-radius:4px; font-weight:bold;">승인대기</span>`
+              : `<button onclick="openWorkModal('${p.id}', false)" class="btn btn-blue" style="padding:6px 10px; font-size:11px;">입력/이력</button>`
+            }
+          </div>
+        </div>`).join('');
+    }
+
+    function openWorkModal(projId, isReadOnly = false) {
+      activeModalProjId = projId;
+      const proj = projectsMap[projId];
+      if (!proj) return;
+
+      if (isReadOnly && proj.hasNew && currentUser.role === 'supervisor') {
+        rtdbMethods.update(rtdbMethods.ref(rtdb, 'projects/' + projId), { hasNew: false });
+      }
+
+      document.getElementById('modal-proj-num').innerText = `[${proj.number}] 감독자: ${proj.supervisorName} | 시공사: ${proj.contractorName}`;
+      document.getElementById('modal-proj-title').innerText = proj.name;
+
+      document.getElementById('contractor-mat-inputs').classList.toggle('hidden', isReadOnly);
+      document.getElementById('contractor-prog-inputs').classList.toggle('hidden', isReadOnly);
+      document.getElementById('modal-footer-actions').classList.toggle('hidden', isReadOnly);
+
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById('in-mat-date').value = today;
+      document.getElementById('in-prog-date').value = today;
+
+      renderModalLogs(proj);
+      document.getElementById('work-modal').classList.remove('hidden');
+    }
+
+    function closeWorkModal() {
+      document.getElementById('work-modal').classList.add('hidden');
+      activeModalProjId = null;
+    }
+
+    function renderModalLogs(proj) {
+      document.getElementById('modal-mat-rate').innerText = `현재 누적 ${proj.materialRate || 0}%`;
+      document.getElementById('modal-prog-rate').innerText = `현재 누적 ${proj.progressRate || 0}%`;
+
+      const matLogs = proj.materialLogs ? Object.values(proj.materialLogs) : [];
+      document.getElementById('modal-mat-logs').innerHTML = matLogs.length === 0
+        ? `<div style="color:#94a3b8; text-align:center; padding:6px;">등록된 자재 확보 이력이 없습니다.</div>`
+        : matLogs.map(log => `
+            <div class="log-entry">
+              <span><strong>[${log.date}]</strong> ${log.note}</span>
+              <strong style="color:#2563eb; flex-shrink:0;">${log.rate}%</strong>
+            </div>`).join('');
+
+      const workLogs = proj.workLogs ? Object.values(proj.workLogs) : [];
+      document.getElementById('modal-prog-logs').innerHTML = workLogs.length === 0
+        ? `<div style="color:#94a3b8; text-align:center; padding:6px;">등록된 시공 공정 이력이 없습니다.</div>`
+        : workLogs.map(log => `
+            <div class="log-entry">
+              <span><strong>[${log.date}]</strong> ${log.note}</span>
+              <strong style="color:#059669; flex-shrink:0;">${log.rate}%</strong>
+            </div>`).join('');
+    }
+
+    function addMaterialLog() {
+      const date = document.getElementById('in-mat-date').value;
+      const rate = parseInt(document.getElementById('in-mat-rate').value, 10);
+      const note = document.getElementById('in-mat-note').value.trim();
+      if (!date || isNaN(rate) || rate < 0 || rate > 100 || !note) return alert('날짜, 확보율(0~100), 자재 내역을 모두 입력하세요.');
+
+      const logRef = rtdbMethods.push(rtdbMethods.ref(rtdb, `projects/${activeModalProjId}/materialLogs`));
+      rtdbMethods.set(logRef, { date, rate, note });
+      rtdbMethods.update(rtdbMethods.ref(rtdb, `projects/${activeModalProjId}`), {
+        materialRate: rate,
+        hasNew: true,
+        updateMsg: `자재 확보율 ${rate}% 업데이트 (${date} ${note})`
+      });
+      document.getElementById('in-mat-rate').value = '';
+      document.getElementById('in-mat-note').value = '';
+    }
+
+    function addWorkLog() {
+      const date = document.getElementById('in-prog-date').value;
+      const rate = parseInt(document.getElementById('in-prog-rate').value, 10);
+      const note = document.getElementById('in-prog-note').value.trim();
+      if (!date || isNaN(rate) || rate < 0 || rate > 100 || !note) return alert('날짜, 공정율(0~100), 작업 내용을 모두 입력하세요.');
+
+      const logRef = rtdbMethods.push(rtdbMethods.ref(rtdb, `projects/${activeModalProjId}/workLogs`));
+      rtdbMethods.set(logRef, { date, rate, note });
+      rtdbMethods.update(rtdbMethods.ref(rtdb, `projects/${activeModalProjId}`), {
+        progressRate: rate,
+        hasNew: true,
+        updateMsg: `시공 공정률 ${rate}% 업데이트 (${date} ${note})`
+      });
+      document.getElementById('in-prog-rate').value = '';
+      document.getElementById('in-prog-note').value = '';
+    }
+
+    function requestCompletionFromModal() {
+      const proj = projectsMap[activeModalProjId];
+      if (!confirm(`[${proj.name}] 공사의 준공요청을 감독자에게 보내시겠습니까?`)) return;
+      rtdbMethods.update(rtdbMethods.ref(rtdb, `projects/${activeModalProjId}`), {
+        status: 'completion_requested',
+        hasNew: true,
+        updateMsg: '시공사로부터 [준공요청]이 도착했습니다.'
+      });
+      closeWorkModal();
+      alert('감독자에게 준공요청이 전송되었습니다.');
+    }
+
+    window.onload = () => {
+      loadLeafletMap();
+      initFirebaseRTDB();
+    };
+  </script>
+</body>
+</html>
