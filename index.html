@@ -28,6 +28,7 @@
     .btn-amber { background: #d97706; color: #fff; }
     .btn-red { background: #dc2626; color: #fff; }
     .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: #334155; }
+
     /* 메인 컨테이너 */
     main { max-width: 1200px; margin: 12px auto; padding: 0 12px 40px; display: flex; flex-direction: column; gap: 14px; }
     .top-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 14px; }
@@ -67,6 +68,7 @@
     .qna-form { padding: 10px; border-top: 1px solid #e2e8f0; background: #f8fafc; }
     .qna-inputs { display: flex; gap: 6px; margin-bottom: 6px; }
     .qna-inputs input { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; }
+
     /* 하단 작업 공간 */
     .workspace { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; padding: 14px; }
     .ws-title { font-size: 15px; font-weight: bold; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -75,6 +77,11 @@
     .date-range-box { display: flex; align-items: center; gap: 4px; grid-column: span 2; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px 8px; font-size: 11px; color: #64748b; }
     .date-range-box input[type="date"] { border: none; padding: 4px 2px; font-size: 12px; flex: 1; min-width: 0; }
     .badge-new { background: #ef4444; color: #fff; font-size: 10px; padding: 1px 5px; border-radius: 4px; font-weight: bold; }
+
+    /* 관리자 전용 Q&A 관리 카드 */
+    .admin-qna-card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; background: #fff; margin-bottom: 8px; font-size: 12px; }
+    .admin-qna-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .admin-reply-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; margin-left: 10px; padding: 6px 8px; background: #f8fafc; border-left: 3px solid #2563eb; border-radius: 4px; }
 
     /* 팝업(Modal) 스타일 */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 12px; }
@@ -108,6 +115,7 @@
       </div>
     </div>
   </header>
+
   <main>
     <div class="top-grid">
       <section class="panel">
@@ -149,13 +157,14 @@
         <div id="guest-project-list" class="one-line-list"></div>
       </div>
 
-      <!-- 2. 관리자(Admin) 화면 (계정관리 / 진행중공사 / 준공공사 탭 분리 + 삭제 기능) -->
+      <!-- 2. 관리자(Admin) 화면 (계정관리 / 진행중공사 / 준공공사 / Q&A관리) -->
       <div id="view-admin" class="hidden">
         <div class="ws-title">🛠️ [관리자] 시스템 통합 관리</div>
         <div class="tab-bar">
           <button id="tab-admin-users" class="tab-btn active" onclick="switchAdminTab('users')">👤 계정 관리</button>
           <button id="tab-admin-active" class="tab-btn" onclick="switchAdminTab('active')">🚧 진행중 공사</button>
           <button id="tab-admin-completed" class="tab-btn" onclick="switchAdminTab('completed')">🏁 준공된 공사</button>
+          <button id="tab-admin-qna" class="tab-btn" onclick="switchAdminTab('qna')">💬 Q&A 관리</button>
         </div>
 
         <!-- 관리자 탭 1: 계정 관리 -->
@@ -173,16 +182,24 @@
           <div id="admin-user-list" class="one-line-list"></div>
         </div>
 
-        <!-- 관리자 탭 2 & 3: 공사 조회 및 삭제 (공사번호 검색/클릭 삭제) -->
+        <!-- 관리자 탭 2 & 3: 공사 조회 및 삭제 -->
         <div id="admin-sec-projects" class="hidden">
           <div style="display:flex; gap:6px; margin-bottom:10px;">
             <input type="text" id="admin-proj-search" oninput="renderAdminProjectList()" placeholder="🔍 공사번호 또는 공사명 검색 (공사번호 클릭 시 즉시 삭제)" style="flex:1; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
           </div>
           <div id="admin-project-list" class="one-line-list"></div>
         </div>
+
+        <!-- 관리자 탭 4: 공용 소통 메모(Q&A) 수정 및 삭제 전용 공간 -->
+        <div id="admin-sec-qna" class="hidden">
+          <div style="display:flex; gap:6px; margin-bottom:10px;">
+            <input type="text" id="admin-qna-search" oninput="renderAdminQnaList()" placeholder="🔍 작성자 또는 문의/답변 내용 검색..." style="flex:1; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+          </div>
+          <div id="admin-qna-list"></div>
+        </div>
       </div>
 
-      <!-- 3. 감독자 화면 (달력 날짜 선택기 포함) -->
+      <!-- 3. 감독자 화면 -->
       <div id="view-supervisor" class="hidden">
         <div class="ws-title">
           <span>📋 [감독자] 내 공사 관리 및 준공 승인</span>
@@ -278,6 +295,7 @@
       </div>
     </div>
   </div>
+
   <script>
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyCk8C1cmx49le9xF0odZgLQpy7LMRDkxD0",
@@ -336,6 +354,7 @@
         dbMod.onValue(dbMod.ref(rtdb, 'qna'), (snap) => {
           qnaMap = snap.val() || {};
           renderQna();
+          renderAdminQnaList();
         });
       } catch (err) {
         badge.innerText = "연결오류";
@@ -343,6 +362,7 @@
         console.error(err);
       }
     }
+
     function loadLeafletMap() {
       const protocol = 'https://';
       const pkg = 'unpkg.' + 'com/leaflet@1.9.4/dist/';
@@ -431,18 +451,98 @@
       if (role === 'admin') switchAdminTab(activeAdminTab);
     }
 
-    // [Admin] 탭 전환 (계정관리 / 진행중 공사 / 준공된 공사)
     function switchAdminTab(tab) {
       activeAdminTab = tab;
-      ['users', 'active', 'completed'].forEach(t => {
+      ['users', 'active', 'completed', 'qna'].forEach(t => {
         document.getElementById('tab-admin-' + t).classList.toggle('active', t === tab);
       });
       document.getElementById('admin-sec-users').classList.toggle('hidden', tab !== 'users');
-      document.getElementById('admin-sec-projects').classList.toggle('hidden', tab === 'users');
-      if (tab !== 'users') renderAdminProjectList();
+      document.getElementById('admin-sec-projects').classList.toggle('hidden', tab !== 'active' && tab !== 'completed');
+      document.getElementById('admin-sec-qna').classList.toggle('hidden', tab !== 'qna');
+
+      if (tab === 'active' || tab === 'completed') renderAdminProjectList();
+      if (tab === 'qna') renderAdminQnaList();
+    }
+    function renderAdminQnaList() {
+      const el = document.getElementById('admin-qna-list');
+      if (!el) return;
+      const keyword = (document.getElementById('admin-qna-search')?.value || '').trim().toLowerCase();
+      const items = Object.entries(qnaMap).map(([id, val]) => ({ id, ...val })).reverse();
+
+      const filtered = items.filter(item => {
+        if (!keyword) return true;
+        const replyText = item.replies ? Object.values(item.replies).map(r => r.text).join(' ') : '';
+        return (item.author || '').toLowerCase().includes(keyword) ||
+               (item.text || '').toLowerCase().includes(keyword) ||
+               replyText.toLowerCase().includes(keyword);
+      });
+
+      if (filtered.length === 0) {
+        el.innerHTML = `<div style="padding:16px; text-align:center; color:#64748b; font-size:12px; border:1px solid #e2e8f0; border-radius:8px;">등록된 소통 메모가 없습니다.</div>`;
+        return;
+      }
+
+      el.innerHTML = filtered.map(item => {
+        const replyEntries = item.replies ? Object.entries(item.replies) : [];
+        return `
+          <div class="admin-qna-card">
+            <div class="admin-qna-head">
+              <div>
+                <strong style="color:#0f172a;">👤 ${item.author}</strong>
+                <span style="color:#64748b; font-size:11px; margin-left:6px;">(원문 질문)</span>
+              </div>
+              <div style="display:flex; gap:4px;">
+                <button onclick="editQnaByAdmin('${item.id}')" class="btn btn-outline" style="padding:4px 8px; font-size:11px;">수정</button>
+                <button onclick="deleteQnaByAdmin('${item.id}')" class="btn btn-red" style="padding:4px 8px; font-size:11px;">삭제</button>
+              </div>
+            </div>
+            <div style="color:#1e293b; padding:4px 0;">${item.text}</div>
+            ${replyEntries.map(([repId, r]) => `
+              <div class="admin-reply-row">
+                <div style="flex:1; min-width:0;">
+                  <strong style="color:#1d4ed8;">[${r.role}]</strong> ${r.text}
+                </div>
+                <div style="display:flex; gap:4px; flex-shrink:0;">
+                  <button onclick="editReplyByAdmin('${item.id}', '${repId}')" class="btn btn-outline" style="padding:3px 6px; font-size:10px;">수정</button>
+                  <button onclick="deleteReplyByAdmin('${item.id}', '${repId}')" class="btn btn-red" style="padding:3px 6px; font-size:10px;">삭제</button>
+                </div>
+              </div>`).join('')}
+          </div>`;
+      }).join('');
     }
 
-    // [Admin] 진행중/준공된 공사 리스트 렌더링 및 공사번호 클릭 삭제
+    function editQnaByAdmin(qId) {
+      const item = qnaMap[qId];
+      if (!item) return;
+      const newAuthor = prompt('작성자명을 수정하세요:', item.author);
+      if (newAuthor === null) return;
+      const newText = prompt('문의 내용을 수정하세요:', item.text);
+      if (newText === null || !newText.trim()) return alert('내용을 비워둘 수 없습니다.');
+
+      rtdbMethods.update(rtdbMethods.ref(rtdb, 'qna/' + qId), {
+        author: newAuthor.trim() || '게스트',
+        text: newText.trim()
+      });
+    }
+
+    function deleteQnaByAdmin(qId) {
+      if (!confirm('이 문의글과 하위 답변을 모두 삭제하시겠습니까?')) return;
+      rtdbMethods.remove(rtdbMethods.ref(rtdb, 'qna/' + qId));
+    }
+
+    function editReplyByAdmin(qId, repId) {
+      const rep = qnaMap[qId]?.replies?.[repId];
+      if (!rep) return;
+      const newText = prompt('답변 내용을 수정하세요:', rep.text);
+      if (newText === null || !newText.trim()) return alert('답변 내용을 비워둘 수 없습니다.');
+      rtdbMethods.update(rtdbMethods.ref(rtdb, `qna/${qId}/replies/${repId}`), { text: newText.trim() });
+    }
+
+    function deleteReplyByAdmin(qId, repId) {
+      if (!confirm('이 답변을 삭제하시겠습니까?')) return;
+      rtdbMethods.remove(rtdbMethods.ref(rtdb, `qna/${qId}/replies/${repId}`));
+    }
+
     function renderAdminProjectList() {
       const el = document.getElementById('admin-project-list');
       if (!el) return;
@@ -551,9 +651,9 @@
           return;
         }
 
-        const coords = data.features[0].geometry.coordinates;
-        const lng = parseFloat(coords[0]).toFixed(5);
-        const lat = parseFloat(coords[1]).toFixed(5);
+        const coords = data.features.at(0).geometry.coordinates;
+        const lng = parseFloat(coords.at(0)).toFixed(5);
+        const lat = parseFloat(coords.at(1)).toFixed(5);
 
         document.getElementById('proj-lat').value = lat;
         document.getElementById('proj-lng').value = lng;
@@ -675,7 +775,7 @@
       const listEl = document.getElementById('qna-list');
       const items = Object.entries(qnaMap).map(([id, val]) => ({ id, ...val }));
       listEl.innerHTML = items.map(item => {
-        const replies = item.replies ? Object.values(item.replies) : [];
+        const replies = item.replies ? Object.values(item.replies) : new Array();
         return `
           <div class="qna-item">
             <div style="display:flex; justify-content:space-between; color:#64748b; margin-bottom:2px; font-size:11px;">
@@ -769,7 +869,7 @@
       document.getElementById('modal-mat-rate').innerText = `현재 누적 ${proj.materialRate || 0}%`;
       document.getElementById('modal-prog-rate').innerText = `현재 누적 ${proj.progressRate || 0}%`;
 
-      const matLogs = proj.materialLogs ? Object.values(proj.materialLogs) : [];
+      const matLogs = proj.materialLogs ? Object.values(proj.materialLogs) : new Array();
       document.getElementById('modal-mat-logs').innerHTML = matLogs.length === 0
         ? `<div style="color:#94a3b8; text-align:center; padding:6px;">등록된 자재 확보 이력이 없습니다.</div>`
         : matLogs.map(log => `
@@ -778,7 +878,7 @@
               <strong style="color:#2563eb; flex-shrink:0;">${log.rate}%</strong>
             </div>`).join('');
 
-      const workLogs = proj.workLogs ? Object.values(proj.workLogs) : [];
+      const workLogs = proj.workLogs ? Object.values(proj.workLogs) : new Array();
       document.getElementById('modal-prog-logs').innerHTML = workLogs.length === 0
         ? `<div style="color:#94a3b8; text-align:center; padding:6px;">등록된 시공 공정 이력이 없습니다.</div>`
         : workLogs.map(log => `
